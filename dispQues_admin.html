@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Questions</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .form-container {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            width: 600px;
+            box-shadow: 0px 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .question-container {
+            text-align: left;
+            margin-top: 10px;
+        }
+
+        .question {
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+
+        .question input {
+            margin-right: 10px;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-left: 25px;
+            margin-top: 5px;
+        }
+
+        .option {
+            padding: 6px;
+            font-size: 14px;
+            border: 1px solid #000;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 75%;
+            text-align: center;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .create-exam-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        #create-exam {
+            display: none;
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #success-message {
+            display: none;
+            font-size: 18px;
+            font-weight: bold;
+            color: green;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h4 id="examID"></h4>
+        <h4 id="subject"></h4>
+        <div id="questions-container"></div>
+        <div class="pagination">
+            <button id="prev" disabled>Previous</button>
+            <button id="next">Next</button>
+        </div>
+        <div class="create-exam-container">
+            <button id="create-exam">Create Exam</button>
+        </div>
+        <div id="success-message">Exam successfully created!</div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        
+        const examID = urlParams.get('examID');
+        document.getElementById('examID').innerText = `Exam ID: ${examID}`;
+        
+        let subject = "Unknown Subject";
+        if (examID) {
+            const parts = examID.split('_');
+            subject = parts[1];
+        }
+        document.getElementById('subject').innerText = `Subject: ${subject}`;
+    
+        const accessTime = urlParams.get('startTime');
+        const endTime = urlParams.get('endTime');
+        const duration = urlParams.get('duration');
+        const date = urlParams.get('date');
+
+        let selectedQuestionsMap = {}; 
+
+        fetch(`http://localhost:3001/get-questions?subject=${subject}`)
+            .then(response => response.json())
+            .then(data => {
+                if (!Array.isArray(data) || data.length === 0) {
+                    document.getElementById('questions-container').innerHTML = "<p>No questions found for this subject.</p>";
+                    return;
+                }
+    
+                let currentPage = 0;
+                const questionsPerPage = 3;
+                const totalPages = Math.ceil(data.length / questionsPerPage);
+                const createExamButton = document.getElementById('create-exam');
+
+                function renderQuestions() {
+                    const container = document.getElementById('questions-container');
+                    container.innerHTML = "";
+                    const start = currentPage * questionsPerPage;
+                    const end = start + questionsPerPage;
+                    const questionsToShow = data.slice(start, end);
+    
+                    questionsToShow.forEach(question => {
+                        const questionContainer = document.createElement('div');
+                        questionContainer.classList.add('question-container');
+    
+                        const questionElement = document.createElement('div');
+                        questionElement.classList.add('question');
+
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.dataset.question = question.question;
+                        if (selectedQuestionsMap[question.question]) {
+                            checkbox.checked = true;
+                        }
+                        
+                        checkbox.addEventListener('change', function () {
+                            if (this.checked) {
+                                selectedQuestionsMap[question.question] = true;  
+                            } else {
+                                delete selectedQuestionsMap[question.question];
+                            }
+                        });
+
+                        const questionText = document.createElement('p');
+                        questionText.innerText = question.question;
+    
+                        questionElement.appendChild(checkbox);
+                        questionElement.appendChild(questionText);
+    
+                        const optionsContainer = document.createElement('div');
+                        optionsContainer.classList.add('options');
+    
+                        question.options.forEach(option => {
+                            const optionElement = document.createElement('div');
+                            optionElement.classList.add('option');
+                            optionElement.innerText = option;
+                            optionsContainer.appendChild(optionElement);
+                        });
+    
+                        questionContainer.appendChild(questionElement);
+                        questionContainer.appendChild(optionsContainer);
+                        container.appendChild(questionContainer);
+                    });
+
+                    document.getElementById('prev').disabled = currentPage === 0;
+                    document.getElementById('next').disabled = currentPage >= totalPages - 1;
+    
+                    if (currentPage >= totalPages - 1) {
+                        createExamButton.style.display = 'block';
+                    } else {
+                        createExamButton.style.display = 'none';
+                    }
+                }
+    
+                document.getElementById('prev').addEventListener('click', () => {
+                    if (currentPage > 0) {
+                        currentPage--;
+                        renderQuestions();
+                    }
+                });
+    
+                document.getElementById('next').addEventListener('click', () => {
+                    if (currentPage < totalPages - 1) {
+                        currentPage++;
+                        renderQuestions();
+                    }
+                });
+    
+                createExamButton.addEventListener('click', () => {
+                    const selectedQuestions = Object.keys(selectedQuestionsMap).map(q => ({
+                        question: q 
+                    }));
+
+                    const examData = {
+                        examID,
+                        subject,
+                        accessTime,
+                        endTime,
+                        duration,
+                        date,
+                        selectedQuestions
+                    };
+
+                    fetch('http://localhost:3001/store-exam', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(examData)
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        
+                        document.getElementById('questions-container').innerHTML = "";
+                        document.getElementById('create-exam').style.display = 'none';
+                        document.getElementById('success-message').style.display = 'block';
+                        
+                        
+                        document.getElementById('prev').disabled = true;
+                        document.getElementById('next').disabled = true;
+                    })
+                    .catch(error => {
+                        console.error('Error storing exam data:', error);
+                    });
+                });
+
+                renderQuestions();
+            })
+            .catch(error => {
+                console.error('Error fetching questions:', error);
+            });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!-- admin_faculty_details.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Profiles</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #FAFAFA;
+            color: #424242;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .profile-container {
+            width: 50%;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .profile-card {
+            background: white;
+            padding: 20px;
+            margin: 10px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            text-align: left;
+        }
+        .profile-card h3 {
+            margin-bottom: 10px;
+        }
+        .profile-card p {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Faculty Profiles</h1>
+    <div class="profile-container" id="facultyProfiles"></div>
+    <script>
+fetch('http://localhost:3001/get_faculty')
+    .then(response => response.json())
+    .then(data => {
+        if (!Array.isArray(data)) {
+            throw new Error("Invalid data format received");
+        }
+        const container = document.getElementById('facultyProfiles');
+        container.innerHTML = ""; // Clear previous content
+        data.forEach(faculty => {
+            const card = document.createElement('div');
+            card.classList.add('profile-card');
+            card.innerHTML = `<h3>${faculty.name}</h3>
+                              <p><strong>ID:</strong> ${faculty.facultyId}</p>
+                              <p><strong>Email:</strong> ${faculty.email}</p>
+                              <p><strong>Mobile:</strong> ${faculty.mobileno}</p>
+                              <p><strong>Department:</strong> ${faculty.department}</p>`;
+            container.appendChild(card);
+        });
+    })
+    .catch(error => console.error('Error fetching faculty details:', error));
+
+</script>
+</body>
+</html>

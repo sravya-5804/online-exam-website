@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Page | Placement Training Exam Practice</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: url('https://img.freepik.com/premium-photo/creative-educational-sketch-white-backdrop-with-copybooks-education-knowledge-concept-3d-rendering_670147-66821.jpg?semt=ais_hybrid') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.6);
+        }
+        h1 {
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.5);
+        }
+        .login-box {
+            width: 250px;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            background: white;
+            box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        .employee { background: linear-gradient(to bottom, #6a0dad, #4b0082); color: white; }
+        .student { background: linear-gradient(to bottom, #ff6600, #cc5200); color: white; }
+        .parent { background: linear-gradient(to bottom, #3399ff, #0066cc); color: white; }
+        .login-box h2 {
+            margin-bottom: 20px;
+        }
+        .input-group {
+            margin-bottom: 10px;
+            text-align: left;
+        }
+        .input-group label {
+            font-weight: bold;
+            color: white;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border: none;
+            border-radius: 5px;
+        }
+        .login-button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .login-button:hover {
+            opacity: 0.8;
+        }
+        .error-message {
+            color: red;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Placement Training Exam Practice - Login Page</h1>
+    <div class="container">
+        <!-- Faculty Login -->
+        <div class="login-box employee">
+            <h2>Faculty Login</h2>
+            <div class="input-group">
+                <label>Username:</label>
+                <input type="text" id="faculty-name" placeholder="Enter username" required>
+            </div>
+            <div class="input-group">
+                <label>Password:</label>
+                <input type="password" id="faculty-password" placeholder="Enter password" required>
+            </div>
+            <button class="login-button" onclick="handleLogin('faculty')">LOGIN</button>
+            <p class="error-message" id="faculty-error"></p>
+        </div>
+
+        <!-- Student Login -->
+        <div class="login-box student">
+            <h2>Student Login</h2>
+            <div class="input-group">
+                <label>Username:</label>
+                <input type="text" id="student-name" placeholder="Enter username" required>
+            </div>
+            <div class="input-group">
+                <label>Password:</label>
+                <input type="password" id="student-password" placeholder="Enter password" required>
+            </div>
+            <button class="login-button" onclick="handleLogin('student')">LOGIN</button>
+            <p class="error-message" id="student-error"></p>
+        </div>
+
+        <!-- Admin Login -->
+        <div class="login-box parent">
+            <h2>Admin Login</h2>
+            <div class="input-group">
+                <label>Username:</label>
+                <input type="text" id="admin-name" placeholder="Enter username" required>
+            </div>
+            <div class="input-group">
+                <label>Password:</label>
+                <input type="password" id="admin-password" placeholder="Enter password" required>
+            </div>
+            <button class="login-button" onclick="handleLogin('admin')">LOGIN</button>
+            <p class="error-message" id="admin-error"></p>
+        </div>
+    </div>
+
+    <script>
+      function handleLogin(role) {
+    const username = document.getElementById(role + "-name").value;
+    const password = document.getElementById(role + "-password").value;
+    const errorElement = document.getElementById(role + "-error");
+
+    fetch("http://localhost:3001/login", { 
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password, role })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (role === "faculty") {
+                sessionStorage.setItem("facultyId", data.facultyId);
+            } else if (role === "student") {
+                sessionStorage.setItem("StudentRollNo", data.rollNo);
+            }
+            window.location.href = data.redirectTo;
+        } else {
+            errorElement.textContent = data.message;
+        }
+    })
+    .catch(error => console.error("Login error:", error));
+}
+
+    </script>
+</body>
+</html>

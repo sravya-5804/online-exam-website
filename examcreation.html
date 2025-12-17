@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Exam</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .form-container {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            width: 500px;
+            box-shadow: 0px 10px 25px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        .form-container:hover {
+            transform: scale(1.02);
+        }
+        .form-container h2 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #444;
+            text-align: left;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            background-color: #f9f9f9;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        .form-group input:focus {
+            border-color: #6a11cb;
+        }
+        .radio-group {
+            text-align: left;
+            margin-bottom: 15px;
+        }
+        .radio-group label {
+            font-size: 15px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        .time-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .time-group input {
+            width: 40%;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+            background: rgb(93, 149, 246);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.3s ease;
+        }
+        .btn:hover {
+            background: rgb(93, 149, 246);
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <form id="examForm">
+            <h2>Create Exam</h2>
+
+            <div class="radio-group">
+                <label>Select the Subject:</label><br/><br/>
+                <div id="subject-container"></div>
+            </div><br/>
+
+            <div class="form-group">
+                <label>Access Date:</label>
+                <input type="date" name="acc_date" id="accessDate" min="">
+            </div><br/>
+
+            <div class="form-group">
+                <label>Access Time:</label>
+                <div class="time-group">
+                    <input type="time" name="acc_time_start" id="starttime" required>
+                    <span>To:</span>
+                    <input type="time" name="acc_time_end" id="endtime" required>
+                </div>
+            </div><br/>
+
+            <div class="form-group">
+                <label>Duration Time (in minutes):</label>
+                <input type="number" name="dur_time" id="dur_time" min="1" placeholder="Enter minutes">
+            </div><br/>
+
+            <input type="submit" value="Submit" class="btn">
+        </form>
+    </div>
+
+    <script>
+       document.addEventListener("DOMContentLoaded", async function () {
+    let today = new Date().toISOString().split('T')[0];
+    document.getElementById("accessDate").value = today;
+    document.getElementById("accessDate").setAttribute("min", today);
+
+    
+    try {
+        let response = await fetch("http://localhost:3001/subjects"); 
+        let subjects = await response.json();
+        let subjectContainer = document.getElementById("subject-container");
+
+        subjects.forEach((subject) => {
+            let radioElement = `
+                <input type="radio" name="sub" value="${subject.name}" id="${subject.name}">
+                <label for="${subject.name}">${subject.name}</label>
+            `;
+            subjectContainer.innerHTML += radioElement;
+        });
+    } catch (error) {
+        console.error("Error fetching subjects:", error);
+    }
+
+   
+    document.getElementById("examForm").addEventListener("submit", function (event) {
+        event.preventDefault(); 
+
+        let date = document.getElementById("accessDate").value;
+        let subject = document.querySelector('input[name="sub"]:checked');
+
+        if (!subject) {
+            alert("Please select a subject!");
+            return;
+        }
+
+        let subjectValue = subject.value;
+        let randomNumber = Math.floor(1000 + Math.random() * 9000);
+        let examID = `${date}_${subjectValue}_${randomNumber}`;
+
+        console.log("Generated Exam ID:", examID);
+
+       
+        let startTime = document.getElementById("starttime").value;
+        let endTime = document.getElementById("endtime").value;
+        let duration = document.getElementById("dur_time").value;
+
+        
+        let queryParams = `?examID=${examID}&date=${date}&subject=${subjectValue}&startTime=${startTime}&endTime=${endTime}&duration=${duration}`;
+
+
+        window.location.href = `dispQues_admin.html${queryParams}`;
+    });
+});
+
+        
+    </script>
+</body>
+</html>

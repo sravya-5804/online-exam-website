@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Take Test</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f5f5f5;
+        }
+        .form-container {
+            padding: 30px;
+            border-radius: 12px;
+            width: 450px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            color: #333;
+            background-color: #fff;
+        }
+        h2 { font-size: 26px; margin-bottom: 15px; }
+        p { font-size: 16px; margin: 10px 0; }
+        button {
+            background: #ff5a5f;
+            color: white;
+            padding: 12px 18px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.3s, transform 0.2s;
+        }
+        button:hover { background: #e04b50; transform: scale(1.05); }
+        button:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Take Test</h2>
+        <div id="test-container">
+            <p>Loading test details...</p>
+        </div>
+    </div>
+
+    <script>
+        const studentRollNo = sessionStorage.getItem("StudentRollNo");
+        console.log(studentRollNo)
+        if (!studentRollNo || studentRollNo.trim() === "") {
+            alert("Session expired. Please log in again.");
+            window.location.href = "login.html";
+        }
+
+        async function fetchTests() {
+            const currentDate = new Date().toISOString().split('T')[0];
+            const currentTime = new Date().toTimeString().split(' ')[0].slice(0, 5);
+            console.log("Current Date:", currentDate);
+            console.log("Current Time:", currentTime);
+
+            try {
+                const response = await fetch(`http://localhost:3001/get-tests?date=${currentDate}&time=${currentTime}`);
+                if (!response.ok) throw new Error(`HTTP Error! Status: ${response.status}`);
+                
+                const data = await response.json();
+                console.log("Fetched Test Data:", data);
+
+                if (data.success && data.exams.length > 0) {
+                         displayTestDetails(data.exams);
+                        
+
+                } else {
+                    document.getElementById("test-container").innerHTML = "<p>No tests available at this time.</p>";
+                }
+            } catch (error) {
+                console.error("Error fetching tests:", error.message);
+                document.getElementById("test-container").innerHTML = "<p>Failed to load test details. Please try again later.</p>";
+            }
+        }
+
+        async function checkIfAttempted(examID) {
+    const studentRollNo = sessionStorage.getItem("StudentRollNo");
+
+    try {
+        const response = await fetch(`http://localhost:3001/check-attempted?examID=${examID}&studentRollNo=${studentRollNo}`);
+        if (!response.ok) throw new Error(`HTTP Error! Status: ${response.status}`);
+        
+        const data = await response.json();
+        console.log("Check Attempted Response:", data);
+
+        return data.attempted; 
+    } catch (error) {
+        console.error("Error checking attempt status:", error.message);
+        return false; 
+    }
+}
+
+async function displayTestDetails(tests) {
+    const currentDate = new Date().toISOString().split('T')[0];
+    const currentTime = new Date();
+    let availableTests = [];
+
+    function getTimeObject(timeString) {
+        const [hours, minutes] = timeString.split(":").map(Number);
+        const dateObject = new Date();
+        dateObject.setHours(hours, minutes, 0, 0);
+        return dateObject;
+    }
+
+    for (const test of tests) {
+        if (test.date !== currentDate) continue;
+        
+        const accessTime = getTimeObject(test.accessTime);
+        const endTime = getTimeObject(test.endTime);
+
+        if (currentTime.getTime() >= accessTime.getTime() && currentTime.getTime() <= endTime.getTime()) {
+            const attempted = await checkIfAttempted(test.examID);
+            test.attempted = attempted;
+            availableTests.push(test);
+        }
+    }
+
+    if (availableTests.length === 0) {
+        document.getElementById("test-container").innerHTML = "<p>No available tests at this time.</p>";
+        return;
+    }
+
+    let testHTML = "<h3>Available Tests</h3>";
+    availableTests.forEach((test) => {
+        if (test.attempted) {
+            testHTML += `<p><strong>Subject:</strong> ${test.subject} - <span style="color: red;">Already attempted</span></p>`;
+        } else {
+            testHTML += `
+                <p><strong>Subject:</strong> ${test.subject}</p>
+                <p><strong>Exam ID:</strong> ${test.examID}</p>
+                <p><strong>Time:</strong> ${test.accessTime} - ${test.endTime}</p>
+                <p><strong>Duration:</strong> ${test.duration} min</p>
+                <button onclick="startInstructions('${test.examID}', '${test.duration}')">Take Test</button>
+            `;
+        }
+    });
+
+    document.getElementById("test-container").innerHTML = testHTML;
+}
+
+
+        function startInstructions(examID, duration) {
+    sessionStorage.setItem("ExamID", examID);
+    sessionStorage.setItem("Duration", duration); 
+    document.getElementById("test-container").innerHTML = `
+        <h3>Instructions</h3>
+        <p>1. Read each question carefully.</p>
+        <p>2. Choose the correct answer before proceeding.</p>
+        <p>3. You cannot go back once you submit an answer.</p>
+        <p>4. Each question carries one mark.</p>
+        <p>5. No negative marks allocated.</p>
+        <button onclick="startTest()">Start Test</button>
+    `;
+}
+
+
+        function startTest() {
+            window.location.href = "exam.html";
+        }
+
+        fetchTests();
+    </script>
+</body>
+</html>

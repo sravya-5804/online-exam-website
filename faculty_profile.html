@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Profile</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .profile-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .profile-header {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .profile-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .profile-details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .profile-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 8px 0;
+            padding: 8px;
+            background-color: rgba(205, 199, 199, 0.3);
+            border-radius: 5px;
+        }
+        .profile-label {
+            font-weight: bold;
+            width: 120px; 
+            text-align: left;
+        }
+        .profile-value {
+            flex: 1; 
+            text-align: left;
+        }
+        .profile-img {
+            flex-shrink: 0;
+            margin-left: 20px;
+        }
+        .profile-img img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <div class="profile-container">
+        <div class="profile-header">FACULTY PROFILE</div>
+        <div class="profile-content">
+            <div class="profile-details">
+                <div class="profile-row"><span class="profile-label">Faculty ID:</span> <span class="profile-value" id="facultyId"></span></div>
+                <div class="profile-row"><span class="profile-label">Name:</span> <span class="profile-value" id="name"></span></div>
+                <div class="profile-row"><span class="profile-label">Education:</span> <span class="profile-value" id="education"></span></div>
+                <div class="profile-row"><span class="profile-label">Department:</span> <span class="profile-value" id="department"></span></div>
+                <div class="profile-row"><span class="profile-label">Mobile No:</span> <span class="profile-value" id="mobileno"></span></div>
+                <div class="profile-row"><span class="profile-label">Email:</span> <span class="profile-value" id="email"></span></div>
+            </div>
+            <div class="profile-img">
+                <img id="profileImage" src="blank_image.jpg" alt="Profile Image">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchFacultyDetails() {
+            const facultyId = sessionStorage.getItem("facultyId");  
+            if (!facultyId) {
+                alert("No faculty details found.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://localhost:3001/getFaculty/${facultyId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById("facultyId").textContent = data.faculty.facultyId;
+                    document.getElementById("name").textContent = data.faculty.name;
+                    document.getElementById("education").textContent = data.faculty.education;
+                    document.getElementById("department").textContent = data.faculty.department;
+                    document.getElementById("mobileno").textContent = data.faculty.mobileno;
+                    document.getElementById("email").textContent = data.faculty.email;
+                    
+                    
+                    if (data.faculty.image) {
+                        document.getElementById("profileImage").src = data.faculty.image;
+                    }
+                } else {
+                    alert(data.message);
+                    window.location.href = "login.html";
+                }
+            } catch (error) {
+                console.error("Error fetching faculty details:", error);
+                alert("Failed to fetch faculty details.");
+            }
+        }
+
+        fetchFacultyDetails();
+    </script>
+</body>
+</html>

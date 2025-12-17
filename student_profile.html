@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .profile-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .profile-header {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .profile-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .profile-details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .profile-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 8px 0;
+            padding: 8px;
+            background-color: rgba(205, 199, 199, 0.3);
+            border-radius: 5px;
+        }
+        .profile-label {
+            font-weight: bold;
+            width: 120px; 
+            text-align: left;
+        }
+        .profile-value {
+            flex: 1; 
+            text-align: left;
+        }
+        .profile-img {
+            flex-shrink: 0;
+            margin-left: 20px;
+        }
+        .profile-img img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <div class="profile-container">
+        <div class="profile-header">STUDENT PROFILE</div>
+        <div class="profile-content">
+            <div class="profile-details">
+                <div class="profile-row"><span class="profile-label">Name:</span> <span class="profile-value" id="name"></span></div>
+                <div class="profile-row"><span class="profile-label">Roll No:</span> <span class="profile-value" id="rollNo"></span></div>
+                <div class="profile-row"><span class="profile-label">Mobile No:</span> <span class="profile-value" id="mobile"></span></div>
+                <div class="profile-row"><span class="profile-label">Email:</span> <span class="profile-value" id="email"></span></div>
+            </div>
+            <div class="profile-img">
+                <img id="profileImage" src="blank_image.jpg" alt="Profile Image">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const rollNo = sessionStorage.getItem("StudentRollNo");
+
+        if (rollNo) {
+            fetch(`http://localhost:3001/getStudent/${rollNo}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById("name").textContent = data.student.name;
+                        document.getElementById("rollNo").textContent = data.student.rollNo;
+                        document.getElementById("mobile").textContent = data.student.mobile;
+                        document.getElementById("email").textContent = data.student.email;
+                        
+                      
+                        const profileImage = document.getElementById("profileImage");
+                        if (data.student.image) {
+                            profileImage.src = data.student.image; 
+                        }
+                    } else {
+                        alert("Student details not found.");
+                        window.location.href = "login.html";
+                    }
+                })
+                .catch(error => {
+                    console.error("Error fetching student details:", error);
+                    alert("Error fetching student details.");
+                });
+        } else {
+            alert("Session expired. Please log in again.");
+            window.location.href = "login.html";
+        }
+    </script>
+</body>
+</html>

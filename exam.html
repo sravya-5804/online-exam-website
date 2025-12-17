@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Questions</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .timer {
+            position: relative;
+            align-self: flex-end;
+            font-size: 18px;
+            font-weight: bold;
+            color: red;
+            margin-bottom: 10px;
+        }
+        .form-container {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            width: 600px;
+            height: 800px;
+            box-shadow: 0px 10px 25px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        h2 {
+            font-size: 22px;
+            margin-bottom: 15px;
+        }
+        .question-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            text-align: left;
+            padding-right: 10px;
+            max-height: 600px;
+        }
+        .nav-buttons {
+            display: none;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+        .submit-btn {
+            padding: 8px 20px;
+            font-size: 16px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            display: none;
+            margin: 15px auto;
+        }
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0px;
+            margin-bottom: 5px;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .message {
+            font-size: 20px;
+            font-weight: bold;
+            color: black;
+            text-align: center;
+            margin-top: 90px;
+        }
+        .score {
+            font-weight: bold;
+            color: black;
+        }
+        .score-value {
+            font-weight: normal;
+            color: black;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container" id="exam-container">
+        <div class="timer" id="timer"></div>
+        <h2>Exam Questions</h2>
+        <div id="question-container" class="question-container"></div>
+        <div class="nav-buttons" id="nav-buttons">
+            <button id="prev-btn" onclick="prevPage()" disabled>Previous</button>
+            <button id="next-btn" onclick="nextPage()">Next</button>
+        </div>
+        <button class="submit-btn" id="submit-btn" onclick="submitAnswers()">Submit</button>
+    </div>
+
+    <script>
+        let questions = [];
+        let currentPage = 0;
+        let displayedQuestions = [];
+        let timeLeft;
+
+        const studentRollNo = sessionStorage.getItem("StudentRollNo");
+        const examID = sessionStorage.getItem("ExamID");
+        const duration = sessionStorage.getItem("Duration");
+
+        if (!studentRollNo) alert("Session expired. Please log in again.");
+        if (!examID) {
+            alert("No exam selected. Redirecting to test page.");
+            window.location.href = "taketest.html";
+        }
+
+        timeLeft = parseInt(duration) * 60;
+
+        function updateTimer() {
+            let minutes = Math.floor(timeLeft / 60);
+            let seconds = timeLeft % 60;
+            document.getElementById("timer").innerText = `Time Left: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            
+            if (timeLeft <= 0) {
+                submitAnswers(true);
+            } else {
+                timeLeft--;
+                setTimeout(updateTimer, 1000);
+            }
+        }
+
+        async function fetchExamQuestions() {
+            try {
+                const response = await fetch(`http://localhost:3001/get-test?examID=${examID}`);
+                if (!response.ok) throw new Error(`HTTP Error! Status: ${response.status}`);
+                const data = await response.json();
+                
+                if (data.success && data.test) {
+                    questions = data.test.selectedQuestions;
+                    displayQuestions();
+                    updateTimer();
+                } else {
+                    document.getElementById("question-container").innerHTML = "<p>No questions available.</p>";
+                }
+            } catch (error) {
+                console.error("Error fetching exam details:", error);
+                document.getElementById("question-container").innerHTML = "<p>Failed to load questions.</p>";
+            }
+        }
+
+        let selectedAnswers = {}; 
+
+        function displayQuestions() {
+            const container = document.getElementById("question-container");
+            container.innerHTML = "";
+            displayedQuestions = [];
+
+            const questionsPerPage = 3; 
+            const start = currentPage;
+            const end = Math.min(currentPage + questionsPerPage, questions.length);
+
+            for (let i = start; i < end; i++) {
+                let q = questions[i];
+                let questionHTML = `
+                    <p class='question'><strong>Q${i + 1}:</strong> ${q.question}</p>
+                    <div class='options-container'>
+                        ${q.options.map(option => `
+                            <label class='option-label'>
+                                <input type='radio' name='question${i}' value='${option}'
+                                    ${selectedAnswers[`question${i}`] === option ? "checked" : ""} 
+                                    onchange="saveAnswer('${i}', '${option}')">
+                                ${option}
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
+
+                container.innerHTML += questionHTML;
+                displayedQuestions.push(q);
+            }
+
+            updateNavButtons();
+        }
+
+        function saveAnswer(questionIndex, selectedOption) {
+            selectedAnswers[`question${questionIndex}`] = selectedOption;
+        }
+
+        function updateNavButtons() {
+            const navButtons = document.getElementById("nav-buttons");
+            const submitBtn = document.getElementById("submit-btn");
+
+            if (displayedQuestions.length < questions.length || currentPage > 0) {
+                navButtons.style.display = "flex";
+            } else {
+                navButtons.style.display = "none";
+            }
+
+            submitBtn.style.display = (currentPage + displayedQuestions.length >= questions.length) ? "block" : "none";
+            document.getElementById("prev-btn").disabled = (currentPage === 0);
+            document.getElementById("next-btn").disabled = (currentPage + displayedQuestions.length >= questions.length);
+        }
+
+        function nextPage() {
+            if (currentPage + 3 < questions.length) {
+                currentPage += 3;
+                displayQuestions();
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 0) {
+                currentPage -= 3;
+                displayQuestions();
+            }
+        }
+
+        async function submitAnswers(timeUp = false) {
+    let responses = questions.map((q, index) => ({
+        question: q.question,
+        options: selectedAnswers[`question${index}`] ? [selectedAnswers[`question${index}`]] : ["NaN"]
+    }));
+
+    const examResponse = {
+        examID: examID,
+        studentRollNo: studentRollNo,
+        responses: responses
+    };
+
+    console.log("📥 Sending Exam Response:", JSON.stringify(examResponse, null, 2));
+
+    let score = 0;
+
+    try {
+        const response = await fetch('http://localhost:3001/get-question-details'); 
+        if (!response.ok) throw new Error("Failed to fetch question details");
+        const questionDetails = await response.json();
+
+        questions.forEach((q, index) => {
+            const correctAnswer = questionDetails.find(item => item.question === q.question)?.correctOption;
+            const selectedAnswer = selectedAnswers[`question${index}`];
+
+            if (correctAnswer && selectedAnswer === correctAnswer) {
+                score++;
+            }
+        });
+
+       
+        const totalQuestions = questions.length;
+        const marksRecord = {
+            examID: examID,
+            studentRollNo: studentRollNo,
+            score: `${score}/${totalQuestions}`,  
+            totalQuestions: totalQuestions
+        };
+
+        await fetch('http://localhost:3001/store-marks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(marksRecord)
+        });
+
+        
+        const resultResponse = await fetch('http://localhost:3001/store-exam-response', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(examResponse)
+        });
+
+        const result = await resultResponse.json();
+        if (resultResponse.ok) {
+            console.log("Exam response stored successfully:", result);
+        } else {
+            console.error(" Failed to store response:", result);
+        }
+    } catch (error) {
+        console.error("Error storing response or fetching question details:", error);
+    }
+
+   
+    document.getElementById("exam-container").innerHTML = `
+        <div class="message">
+            ${timeUp ? "Time is up! Answers submitted successfully." : "Answers submitted successfully!"}
+            <p><span class="score">Score: </span><span class="score-value">${score} / ${questions.length}</span></p>
+        </div>
+    `;
+}
+
+
+        fetchExamQuestions();
+    </script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Results</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            justify-content: center;
+            background-color: #f4f4f4;
+        }
+        .form-container {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            width: 600px;
+            height: auto;
+            box-shadow: 0px 10px 25px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        .btn {
+            padding: 12px 20px;
+            margin: 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            color: white;
+        }
+        .student-btn {
+            background-color: #007BFF;
+        }
+        .subject-btn {
+            background-color: #28A745;
+        }
+        .btn:hover {
+            opacity: 0.8;
+        }
+        .hidden {
+            display: none;
+        }
+        .input-field {
+            margin-top: 15px;
+        }
+        input[type="text"], select {
+            padding: 10px;
+            width: 80%;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .submit-btn {
+            background-color: #dc3545;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            color: white;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .result-container {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.1);
+            text-align: left;
+        }
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        .right {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Select an Option</h2>
+        <button class="btn student-btn" onclick="showStudentResults()">Student Results</button>
+        <button class="btn subject-btn" onclick="showSubjectResults()">Subject Results</button>
+
+        <div id="studentForm" class="hidden">
+            <div class="input-field">
+                <input type="text" id="rollNoInput" placeholder="Enter Roll Number">
+            </div>
+            <button class="submit-btn" onclick="fetchResult()">Submit</button>
+        </div>
+
+       
+        <h3 id="subjectHeading" class="hidden">Select Exam ID</h3>
+        <select id="examSelect" class="hidden" onchange="fetchSubjectResults()"></select>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        function showStudentResults() {
+            resetUI();
+            document.getElementById("studentForm").classList.remove("hidden");
+        }
+
+        async function showSubjectResults() {
+            resetUI();
+            document.getElementById("subjectHeading").classList.remove("hidden");
+            document.getElementById("examSelect").classList.remove("hidden");
+
+            
+            const response = await fetch("http://localhost:3001/getAllExamIDs");
+            if (response.ok) {
+                const examIDs = await response.json();
+                let examSelect = document.getElementById("examSelect");
+                examSelect.innerHTML = `<option value="">Select an Exam</option>`;
+                examIDs.forEach(examID => {
+                    examSelect.innerHTML += `<option value="${examID}">${examID}</option>`;
+                });
+            } else {
+                alert("Failed to fetch exam IDs.");
+            }
+        }
+        async function fetchResult() {
+    const rollNo = document.getElementById("rollNoInput").value.trim();
+    if (!rollNo) {
+        alert("Please enter a valid roll number");
+        return;
+    }
+
+    resetUI();
+
+    const response = await fetch("http://localhost:3001/getResult", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rollNo })
+    });
+
+    const resultsContainer = document.getElementById("results");
+
+    if (response.ok) {
+        const data = await response.json();
+        let resultHTML = `<h2>Results for ${rollNo}</h2>`;  
+
+        resultHTML += `<div class="result-container">`;
+
+     
+        resultHTML += `
+            <div class="result-item">
+                <div class="left"><strong>Subject</strong></div>
+                <div class="left"><strong>Exam ID</strong></div>
+                <div class="right"><strong>Score</strong></div>
+            </div>
+        `;
+
+        data.forEach(student => {
+            let examIDParts = student.examID.split("_");
+            let subjectName = examIDParts.length > 1 ? examIDParts[1] : "Unknown Subject";
+
+            resultHTML += `
+                <div class="result-item">
+                    <div class="left">${subjectName}</div>
+                    <div class="left">${student.examID}</div>
+                    <div class="right">${student.score}</div>
+                </div>
+            `;
+        });
+
+        resultHTML += `</div>`;
+        resultsContainer.innerHTML = resultHTML;
+    } else {
+        resultsContainer.innerHTML = `<h2>Student not found</h2>`;
+    }
+}
+
+
+async function fetchSubjectResults() {
+    const examID = document.getElementById("examSelect").value;
+    if (!examID) return;
+
+    resetUI();
+
+    const response = await fetch("http://localhost:3001/getExamResults", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ examID })
+    });
+
+    const resultsContainer = document.getElementById("results");
+
+    if (response.ok) {
+        const data = await response.json();
+
+        let examIDParts = examID.split("_");
+        let subjectName = examIDParts.length > 1 ? examIDParts[1] : "Unknown Subject";
+
+        let resultHTML = `
+            <div class="result-container">
+                <h3>Subject: ${subjectName}</h3> <!-- Add Subject Heading -->
+                <div class="result-item" style="font-weight: bold;">
+                    <div class="left">Roll No</div>
+                    <div class="right">Score</div>
+                </div>
+        `;
+
+        data.forEach(record => {
+            resultHTML += `
+                <div class="result-item">
+                    <div class="left">
+                       
+                        <div>${record.studentRollNo}</div> <!-- Then Roll No -->
+                    </div>
+                    <div class="right">${record.score}</div>
+                </div>
+            `;
+        });
+        resultHTML += `</div>`;
+        resultsContainer.innerHTML = resultHTML;
+    } else {
+        resultsContainer.innerHTML = `<h2>No results found</h2>`;
+    }
+}
+
+
+
+        function resetUI() {
+            document.getElementById("results").innerHTML = "";
+            document.getElementById("studentForm").classList.add("hidden");
+            document.getElementById("subjectHeading").classList.add("hidden");
+            document.getElementById("examSelect").classList.add("hidden");
+        }
+    </script>
+</body>
+</html>

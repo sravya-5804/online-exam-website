@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .profile-container {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            width: 500px;
+            height: auto;
+            margin-top: 50px;
+            text-align: center;
+        }
+        .success-message {
+            color: green;
+            font-size: 16px;
+            margin-bottom: 10px;
+            display: none;
+        }
+        .subject-container {
+            text-align: left;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .question {
+            width: 450px;
+            margin-bottom: 5px;
+        }
+        .option1_2, .option3_4 {
+            margin-bottom: 15px;
+            margin-right: 40px;
+            margin-left: 10px;
+        }
+        .finish {
+            margin-right: 290px;
+            margin-left: 40px;
+            background-color: rgba(237, 44, 44, 0.9);
+            color: white;
+        }
+        .finish, .submit {
+            width: 100px;
+            height: 35px;
+            border-radius: 7px;
+            border: none;
+        }
+        .submit {
+            background-color: rgba(14, 201, 14, 0.8);
+            color: white;
+            width: auto;
+        }
+        .flex {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+
+<div class="profile-container" id="profileContainer">
+    <div class="success-message" id="successMessage">Question inserted successfully!</div>
+    <form id="questionForm">
+        <div class="subject-container">
+            <label for="sub"><b>Subject</b></label>
+            <input type="text" name="subject" id="sub" required>
+        </div>
+
+        <h4>Question</h4>
+        <textarea class="question" name="question" id="questionInput" required></textarea><br>
+
+        <h4>Options</h4>
+        <input type="radio" name="option" id="option1" required>
+        <input type="text" name="option1" class="option1_2" id="optionText1" placeholder="option1" required>
+
+        <input type="radio" name="option" id="option2">
+        <input type="text" name="option2" class="option1_2" id="optionText2" placeholder="option2" required>
+
+        <input type="radio" name="option" id="option3">
+        <input type="text" name="option3" class="option3_4" id="optionText3" placeholder="option3" required>
+
+        <input type="radio" name="option" id="option4">
+        <input type="text" name="option4" class="option3_4" id="optionText4" placeholder="option4" required>
+
+        <br><br>
+        <div class="flex">
+            <button type="button" onclick="validateForm(true)" class="finish" id="finishButton">FINISH</button>
+            <input type="submit" value="ADD QUESTIONS" class="submit">
+        </div>
+    </form>
+</div>
+
+<script>
+    let initialSubject = "";
+
+    function validateForm(isFinish) {
+        let form = document.getElementById("questionForm");
+        let subjectInput = document.getElementById("sub");
+        let successMessage = document.getElementById("successMessage");
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        let selectedOption = document.querySelector('input[name="option"]:checked');
+        if (!selectedOption) {
+            alert("Please select a correct option.");
+            return;
+        }
+
+        if (!initialSubject) {
+            initialSubject = subjectInput.value;
+        } else {
+            subjectInput.value = initialSubject;
+        }
+
+        let formData = {
+            subject: initialSubject,
+            question: document.getElementById("questionInput").value,
+            options: [
+                document.getElementById("optionText1").value,
+                document.getElementById("optionText2").value,
+                document.getElementById("optionText3").value,
+                document.getElementById("optionText4").value
+            ],
+            correctOption: document.getElementById(selectedOption.id.replace("option", "optionText")).value
+        };
+
+        fetch("http://localhost:3001/addQuestion", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log("Question added successfully");
+                successMessage.style.display = "block";
+
+                if (isFinish) {
+                    document.getElementById("profileContainer").innerHTML = "<h2>Successfully entered questions!</h2>";
+                    initialSubject = "";
+                } else {
+                    form.reset();
+                    subjectInput.value = initialSubject;
+                    setTimeout(() => {
+                        successMessage.style.display = "none";
+                    }, 3000);
+                }
+            } else {
+                alert("Error: " + data.message);
+            }
+        })
+        .catch(error => {
+            console.error("Error:", error);
+            alert("Failed to submit question.");
+        });
+    }
+
+    document.getElementById("questionForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+        validateForm(false);
+    });
+</script>
+
+</body>
+</html>
